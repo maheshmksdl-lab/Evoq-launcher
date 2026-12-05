@@ -5,10 +5,16 @@ import { cn } from "@/lib/utils"
 import { AppActions } from "./app-actions"
 import { AppIcon, formatDate, StatusChip } from "./status"
 
-type Props = { app: LauncherApp; selected: boolean; onSelect: () => void }
+type Props = {
+  app: LauncherApp
+  selected: boolean
+  onSelect: () => void
+  /** Solutions this app delivers for the selected industry; omitted when no single industry is selected. */
+  solutions?: readonly string[]
+}
 
 /** One cell of the launcher grid. Cells share hairlines, like a spec sheet. */
-export function AppCard({ app, selected, onSelect }: Props) {
+export function AppCard({ app, selected, onSelect, solutions }: Props) {
   return (
     <article
       aria-label={app.name}
@@ -70,6 +76,13 @@ export function AppCard({ app, selected, onSelect }: Props) {
             <dd>{formatDate(app.updatedAt)}</dd>
           </div>
         </dl>
+
+        {solutions && solutions.length > 0 && (
+          <p className="text-foreground text-sm leading-relaxed">
+            Solutions for :{" "}
+            <span className="text-evoq-interactive dark:text-evoq-bright font-semibold">{solutions.join(" · ")}</span>
+          </p>
+        )}
 
         <AppActions app={app} onDetails={onSelect} />
       </div>

@@ -13,11 +13,160 @@ export type IndustryFilter = Industry | "all"
 export const industryLabel = (filter: IndustryFilter) =>
   filter === "all" ? "All Industries" : industries.find((industry) => industry.id === filter)?.name ?? filter
 
-export const INDUSTRY_APPS: Record<Industry, readonly string[]> = {
-  healthcare: ["crm", "bookings", "healthcare", "healthcare-pms", "campaigns", "surveys", "loyalty", "billing"],
-  manufacturing: ["crm", "configx", "inventory", "projects", "serviceops", "desk", "billing"],
-  hospitality: ["crm", "bookings", "desk", "inventory", "billing", "surveys", "loyalty", "campaigns"],
-  "field-service": ["desk", "serviceops", "inventory", "skillberry", "billing"],
-  "financial-services": ["crm", "desk", "projects", "campaigns", "surveys"],
-  construction: ["crm", "projects", "inventory", "hrms", "skillberry", "serviceops", "desk", "billing"],
+/** One solution an industry needs, and the EVOQ products (app ids) that deliver it. */
+type Solution = readonly [name: string, appIds: readonly string[]]
+
+/*
+ * The industry → solution → product matrix. App ids without a launcher card yet
+ * (analytics, surveys, loyalty, pos) are kept so they light up once those apps ship.
+ */
+export const INDUSTRY_SOLUTIONS: Record<Industry, readonly Solution[]> = {
+  healthcare: [
+    ["Patient Relationships", ["crm"]],
+    ["Practice Operations", ["healthcare-pms", "healthcare"]],
+    ["Patient Engagement", ["campaigns"]],
+    ["Patient Access & Payments", ["bookings", "billing"]],
+    ["Growth and Insights", ["analytics"]],
+  ],
+  manufacturing: [
+    ["Enquiries and Customer Relationships", ["crm", "campaigns"]],
+    ["Configuration and Quotes", ["configx", "crm"]],
+    ["Orders and Invoicing", ["billing", "crm"]],
+    ["Production and Delivery", ["projects"]],
+    ["Stock and Supply", ["inventory"]],
+    ["Installation and Service", ["serviceops", "desk"]],
+    ["Customer Support", ["desk", "serviceops"]],
+    ["Plant and Field Teams", ["projects", "bookings"]],
+    ["Connected to Your Systems", ["sync"]],
+  ],
+  construction: [
+    // Construction companies and contractors
+    ["Project coordination", ["projects"]],
+    ["Tender and client enquiries", ["crm"]],
+    ["Quotes for configured work", ["configx"]],
+    ["Site requests and snags", ["desk"]],
+    ["Materials and stock", ["inventory"]],
+    ["Milestone invoices and payments", ["billing"]],
+    ["Handover and maintenance", ["serviceops"]],
+    ["Site crew training", ["hrms", "skillberry"]],
+    // Engineering firms
+    ["Project delivery", ["projects"]],
+    ["Client relationships and proposals", ["crm"]],
+    ["Team records and learning", ["hrms", "skillberry"]],
+    ["Client billing", ["billing"]],
+    ["Materials for contractors", ["inventory"]],
+    ["Site service visits", ["serviceops"]],
+    // Real estate agencies and brokers
+    ["Property enquiries", ["crm"]],
+    ["Online booking of viewings", ["bookings"]],
+    ["Prospect communication", ["campaigns"]],
+    ["Feedback after a viewing", ["surveys"]],
+    ["Owner and tenant requests", ["desk"]],
+    // Developers and builders
+    ["Buyer enquiries and follow up", ["crm"]],
+    ["Launch campaigns", ["campaigns"]],
+    ["Site visit and show unit booking", ["bookings"]],
+    ["Unit layouts, finishes and options", ["configx"]],
+    ["Buyer invoices and payments", ["billing"]],
+    ["Build progress", ["projects"]],
+    ["Handover and snag requests", ["desk", "serviceops"]],
+    // Property operations
+    ["Occupier requests", ["desk"]],
+    ["Work orders, assets and service plans", ["serviceops"]],
+    ["Room and equipment booking", ["bookings"]],
+    ["Amenity and venue booking", ["bookings"]],
+    ["Service charge invoices", ["billing"]],
+    ["Contractors and vendors", ["serviceops"]],
+  ],
+  "field-service": [
+    // Field service
+    ["Service requests", ["desk", "serviceops"]],
+    ["Online booking of service visits", ["bookings"]],
+    ["Estimate, dispatch and visit", ["serviceops"]],
+    // Facilities management
+    ["Site requests", ["desk"]],
+    ["Work, inspections and assignments", ["serviceops"]],
+    ["Assets and service history by site", ["serviceops"]],
+    ["Room and equipment booking", ["bookings"]],
+    ["Amenity, court and venue booking", ["bookings"]],
+    // Equipment and asset maintenance
+    ["Assets, warranty and service history", ["serviceops"]],
+    ["Planned and corrective maintenance", ["serviceops"]],
+    ["Job costs and margin", ["inventory", "billing"]],
+  ],
+  hospitality: [
+    // Hotels & resorts
+    ["Guest relationships", ["crm"]],
+    ["Space & appointment bookings", ["bookings"]],
+    ["Events & groups", ["projects", "bookings", "billing"]],
+    ["Guest requests", ["desk"]],
+    ["Property upkeep", ["serviceops"]],
+    ["Stock & supplies", ["inventory"]],
+    ["Billing & accounts", ["billing"]],
+    ["Team & training", ["hrms", "skillberry"]],
+    ["Guest engagement", ["campaigns", "surveys", "loyalty"]],
+    // Travel & tour operators
+    ["Enquiry management", ["crm"]],
+    ["Traveller records", ["crm"]],
+    ["Consultation bookings", ["bookings"]],
+    ["Trip preparation", ["projects"]],
+    ["Group tours & events", ["projects", "bookings"]],
+    ["Traveller support", ["desk"]],
+    ["Billing & accounts", ["billing"]],
+    ["Team & guide training", ["hrms", "skillberry"]],
+    ["Trip packages & quotes", ["configx"]],
+    ["Agents & suppliers", ["serviceops"]],
+    ["Post-trip engagement", ["campaigns", "surveys", "loyalty"]],
+    // F&B: restaurants & cafés
+    ["Customer relationships", ["crm"]],
+    ["Point of sale", ["pos"]],
+    ["Private dining & events", ["projects", "bookings"]],
+    ["Customer requests", ["desk"]],
+    ["Stock & ingredients", ["inventory"]],
+    ["Kitchen equipment upkeep", ["serviceops"]],
+    ["Billing & accounts", ["billing"]],
+    ["Team & training", ["hrms", "skillberry"]],
+    ["Customer engagement", ["campaigns", "surveys", "loyalty"]],
+  ],
+  "financial-services": [
+    // Banking & lending
+    ["Customer relationships", ["crm"]],
+    ["Service requests", ["desk"]],
+    ["Internal coordination", ["projects"]],
+    ["Customer engagement", ["campaigns", "surveys"]],
+    // Insurance & brokerages
+    ["Prospect management", ["crm"]],
+    ["Client communication", ["desk"]],
+    ["Service coordination", ["projects"]],
+    ["Renewal-related engagement", ["campaigns"]],
+    ["Customer feedback", ["surveys"]],
+    // Wealth management & financial advisory
+    ["Client relationships", ["crm"]],
+    ["Appointment coordination", ["bookings"]],
+    ["Ongoing communication", ["campaigns", "desk"]],
+    ["Service requests", ["desk"]],
+    ["Client feedback", ["surveys"]],
+  ],
 }
+
+const byIndustry = <T,>(make: (industry: Industry) => T) =>
+  Object.fromEntries(industries.map(({ id }) => [id, make(id)])) as unknown as Record<Industry, T>
+
+/** industry → app id → that app's solution names for the industry, in matrix order, without repeats. */
+const solutionsByApp = byIndustry((industry) => {
+  const byApp = new Map<string, string[]>()
+  for (const [name, appIds] of INDUSTRY_SOLUTIONS[industry]) {
+    for (const appId of appIds) {
+      const names = byApp.get(appId) ?? []
+      if (!names.includes(name)) names.push(name)
+      byApp.set(appId, names)
+    }
+  }
+  return byApp
+})
+
+/** The solutions an app delivers for one industry; empty when it has none there. */
+export const solutionsFor = (industry: Industry, appId: string): readonly string[] => solutionsByApp[industry].get(appId) ?? []
+
+/** Apps that serve each industry: every app with at least one solution in it. */
+export const INDUSTRY_APPS: Record<Industry, readonly string[]> = byIndustry((industry) => [...solutionsByApp[industry].keys()])

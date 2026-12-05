@@ -45,4 +45,9 @@ next-env.d.ts
 
 .data/
 
+# Local agent tooling (Neon MCP server and skills)
+.mcp.json
+.claude/skills/
+skills-lock.json
+
 !.env.example

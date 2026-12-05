@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useMemo, useState } from "react"
 import { SearchX } from "lucide-react"
-import { industries, INDUSTRY_APPS, industryLabel, type IndustryFilter } from "@/lib/industries"
+import { industries, INDUSTRY_APPS, industryLabel, solutionsFor, type IndustryFilter } from "@/lib/industries"
 import { useManagedApps } from "@/lib/queries/apps"
 import type { LauncherApp, SortKey } from "@/lib/schemas/app"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -142,7 +142,13 @@ export function Launcher() {
         ) : view === "grid" ? (
           <div className={`${gridCols} border-t border-l`}>
             {apps.map((app) => (
-              <AppCard key={app.id} app={app} selected={selected === app.id} onSelect={() => openDetails(app.id)} />
+              <AppCard
+                key={app.id}
+                app={app}
+                selected={selected === app.id}
+                onSelect={() => openDetails(app.id)}
+                solutions={industry && industry !== "all" ? solutionsFor(industry, app.id) : undefined}
+              />
             ))}
           </div>
         ) : (

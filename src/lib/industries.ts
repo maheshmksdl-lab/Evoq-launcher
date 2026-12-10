@@ -8,10 +8,6 @@ export const industries = [
 ] as const
 
 export type Industry = (typeof industries)[number]["id"]
-export type IndustryFilter = Industry | "all"
-
-export const industryLabel = (filter: IndustryFilter) =>
-  filter === "all" ? "All Industries" : industries.find((industry) => industry.id === filter)?.name ?? filter
 
 /** One solution an industry needs, and the EVOQ products (app ids) that deliver it. */
 type Solution = readonly [name: string, appIds: readonly string[]]
@@ -152,21 +148,28 @@ export const INDUSTRY_SOLUTIONS: Record<Industry, readonly Solution[]> = {
 const byIndustry = <T,>(make: (industry: Industry) => T) =>
   Object.fromEntries(industries.map(({ id }) => [id, make(id)])) as unknown as Record<Industry, T>
 
-/** industry → app id → that app's solution names for the industry, in matrix order, without repeats. */
-const solutionsByApp = byIndustry((industry) => {
-  const byApp = new Map<string, string[]>()
-  for (const [name, appIds] of INDUSTRY_SOLUTIONS[industry]) {
-    for (const appId of appIds) {
-      const names = byApp.get(appId) ?? []
-      if (!names.includes(name)) names.push(name)
-      byApp.set(appId, names)
+/** Apps that serve each industry: every app with at least one solution in it, in matrix order. */
+export const INDUSTRY_APPS: Record<Industry, readonly string[]> = byIndustry((industry) => [
+  ...new Set(INDUSTRY_SOLUTIONS[industry].flatMap(([, appIds]) => appIds)),
+])
+
+/** One solution as the filter offers it: its name and every app that delivers it. */
+export type IndustrySolution = { name: string; appIds: readonly string[] }
+
+/**
+ * The solutions of the chosen industries, in industry then matrix order. A name that repeats,
+ * within one industry (e.g. "Billing & accounts" for hotels, travel and F&B) or across several,
+ * appears once with the apps of every repeat.
+ */
+export function solutionsOf(selected: readonly Industry[]): IndustrySolution[] {
+  const byName = new Map<string, Set<string>>()
+  for (const { id } of industries) {
+    if (!selected.includes(id)) continue
+    for (const [name, appIds] of INDUSTRY_SOLUTIONS[id]) {
+      const ids = byName.get(name) ?? new Set<string>()
+      for (const appId of appIds) ids.add(appId)
+      byName.set(name, ids)
     }
   }
-  return byApp
-})
-
-/** The solutions an app delivers for one industry; empty when it has none there. */
-export const solutionsFor = (industry: Industry, appId: string): readonly string[] => solutionsByApp[industry].get(appId) ?? []
-
-/** Apps that serve each industry: every app with at least one solution in it. */
-export const INDUSTRY_APPS: Record<Industry, readonly string[]> = byIndustry((industry) => [...solutionsByApp[industry].keys()])
+  return [...byName].map(([name, ids]) => ({ name, appIds: [...ids] }))
+}

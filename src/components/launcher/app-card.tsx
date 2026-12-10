@@ -9,7 +9,7 @@ type Props = {
   app: LauncherApp
   selected: boolean
   onSelect: () => void
-  /** Solutions this app delivers for the selected industry; omitted when no single industry is selected. */
+  /** Solutions this app delivers for the selected industries (only the ticked ones, if any); omitted when no industry is selected. */
   solutions?: readonly string[]
 }
 

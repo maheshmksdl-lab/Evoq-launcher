@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Keep Tailwind from scanning agent worktrees (full copies of the repo incl. node_modules/.next) */
+@source not "../../.claude";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

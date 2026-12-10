@@ -1,10 +1,11 @@
 "use client"
 
+import type { ComponentProps } from "react"
 import { Boxes, Sparkles, ShieldCheck, Users, Wallet, Wrench, TrendingUp } from "lucide-react"
-import type { IndustryFilter } from "@/lib/industries"
 import { appCategorySchema, type AppCategory } from "@/lib/schemas/app"
 import { cn } from "@/lib/utils"
-import { SolutionsMenu } from "./solutions-menu"
+import { IndustryMenu } from "./industry-menu"
+import { IndustrySolutionsMenu } from "./industry-solutions-menu"
 
 export type CategoryFilterValue = "All" | Exclude<AppCategory, "Solutions">
 
@@ -27,13 +28,12 @@ type Props = {
   value: CategoryFilterValue
   onChange: (v: CategoryFilterValue) => void
   counts: Record<CategoryFilterValue, number>
-  industry: IndustryFilter | null
-  onIndustryChange: (value: IndustryFilter) => void
-  industryCounts: Record<IndustryFilter, number>
+  industry: ComponentProps<typeof IndustryMenu>
+  solutions: ComponentProps<typeof IndustrySolutionsMenu>
 }
 
-/** Category pills and the industry filter share the row without clearing each other. */
-export function CategoryFilter({ value, onChange, counts, industry, onIndustryChange, industryCounts }: Props) {
+/** Category pills and the industry filters share the row without clearing each other. */
+export function CategoryFilter({ value, onChange, counts, industry, solutions }: Props) {
   return (
     <div className="flex flex-col gap-3 border-b px-5 py-3 lg:flex-row lg:items-end lg:gap-6">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -67,9 +67,16 @@ export function CategoryFilter({ value, onChange, counts, industry, onIndustryCh
           })}
         </div>
       </div>
-      <div className="flex shrink-0 self-end flex-col items-start gap-1.5 lg:self-auto">
-        <span className="label-mono text-muted-foreground text-[10px]">Filter by Industry Solutions</span>
-        <SolutionsMenu value={industry} onChange={onIndustryChange} counts={industryCounts} />
+      {/* Two fixed-width columns that never wrap, so changing a selection cannot move the row. */}
+      <div className="grid shrink-0 grid-cols-2 gap-3 sm:flex sm:self-end lg:self-auto">
+        <div className="flex min-w-0 flex-col items-start gap-1.5">
+          <span className="label-mono text-muted-foreground text-[10px]">Filter by Industry</span>
+          <IndustryMenu {...industry} />
+        </div>
+        <div className="flex min-w-0 flex-col items-start gap-1.5">
+          <span className="label-mono text-muted-foreground text-[10px]">Filter by Industry Solutions</span>
+          <IndustrySolutionsMenu {...solutions} />
+        </div>
       </div>
     </div>
   )

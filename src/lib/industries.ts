@@ -12,6 +12,69 @@ export type Industry = (typeof industries)[number]["id"]
 /** One solution an industry needs, and the EVOQ products (app ids) that deliver it. */
 type Solution = readonly [name: string, appIds: readonly string[]]
 
+/** A column of an industry's solutions menu: its heading and the solutions under it. */
+type SolutionGroup = readonly [label: string, solutions: readonly Solution[]]
+
+/*
+ * Hospitality, Travel & F&B covers three businesses, so its solutions are kept by business
+ * and shown in one column each. A name shared by several ("Billing & accounts", "Team &
+ * training") is offered once, under its first group, with the apps of every repeat.
+ */
+const HOSPITALITY_GROUPS: readonly SolutionGroup[] = [
+  [
+    "Hospitality",
+    [
+      // Hotels & resorts
+      ["Guest relationships", ["crm"]],
+      ["Space & appointment bookings", ["bookings"]],
+      ["Events & groups", ["projects", "bookings", "billing"]],
+      ["Guest requests", ["desk"]],
+      ["Property upkeep", ["serviceops"]],
+      ["Stock & supplies", ["inventory"]],
+      ["Billing & accounts", ["billing"]],
+      ["Team & training", ["hrms", "skillberry"]],
+      ["Guest engagement", ["campaigns", "surveys", "loyalty"]],
+    ],
+  ],
+  [
+    "Travel",
+    [
+      // Travel & tour operators
+      ["Enquiry management", ["crm"]],
+      ["Traveller records", ["crm"]],
+      ["Consultation bookings", ["bookings"]],
+      ["Trip preparation", ["projects"]],
+      ["Group tours & events", ["projects", "bookings"]],
+      ["Traveller support", ["desk"]],
+      ["Billing & accounts", ["billing"]],
+      ["Team & guide training", ["hrms", "skillberry"]],
+      ["Trip packages & quotes", ["configx"]],
+      ["Agents & suppliers", ["serviceops"]],
+      ["Post-trip engagement", ["campaigns", "surveys", "loyalty"]],
+    ],
+  ],
+  [
+    "F&B",
+    [
+      // F&B: restaurants & cafés
+      ["Customer relationships", ["crm"]],
+      ["Point of sale", ["pos"]],
+      ["Private dining & events", ["projects", "bookings"]],
+      ["Customer requests", ["desk"]],
+      ["Stock & ingredients", ["inventory"]],
+      ["Kitchen equipment upkeep", ["serviceops"]],
+      ["Billing & accounts", ["billing"]],
+      ["Team & training", ["hrms", "skillberry"]],
+      ["Customer engagement", ["campaigns", "surveys", "loyalty"]],
+    ],
+  ],
+]
+
+/** Industries whose solutions menu is split into headed columns. */
+export const SOLUTION_GROUPS: Partial<Record<Industry, readonly SolutionGroup[]>> = {
+  hospitality: HOSPITALITY_GROUPS,
+}
+
 /*
  * The industry → solution → product matrix. App ids without a launcher card yet
  * (analytics, surveys, loyalty, pos) are kept so they light up once those apps ship.
@@ -90,40 +153,7 @@ export const INDUSTRY_SOLUTIONS: Record<Industry, readonly Solution[]> = {
     ["Planned and corrective maintenance", ["serviceops"]],
     ["Job costs and margin", ["inventory", "billing"]],
   ],
-  hospitality: [
-    // Hotels & resorts
-    ["Guest relationships", ["crm"]],
-    ["Space & appointment bookings", ["bookings"]],
-    ["Events & groups", ["projects", "bookings", "billing"]],
-    ["Guest requests", ["desk"]],
-    ["Property upkeep", ["serviceops"]],
-    ["Stock & supplies", ["inventory"]],
-    ["Billing & accounts", ["billing"]],
-    ["Team & training", ["hrms", "skillberry"]],
-    ["Guest engagement", ["campaigns", "surveys", "loyalty"]],
-    // Travel & tour operators
-    ["Enquiry management", ["crm"]],
-    ["Traveller records", ["crm"]],
-    ["Consultation bookings", ["bookings"]],
-    ["Trip preparation", ["projects"]],
-    ["Group tours & events", ["projects", "bookings"]],
-    ["Traveller support", ["desk"]],
-    ["Billing & accounts", ["billing"]],
-    ["Team & guide training", ["hrms", "skillberry"]],
-    ["Trip packages & quotes", ["configx"]],
-    ["Agents & suppliers", ["serviceops"]],
-    ["Post-trip engagement", ["campaigns", "surveys", "loyalty"]],
-    // F&B: restaurants & cafés
-    ["Customer relationships", ["crm"]],
-    ["Point of sale", ["pos"]],
-    ["Private dining & events", ["projects", "bookings"]],
-    ["Customer requests", ["desk"]],
-    ["Stock & ingredients", ["inventory"]],
-    ["Kitchen equipment upkeep", ["serviceops"]],
-    ["Billing & accounts", ["billing"]],
-    ["Team & training", ["hrms", "skillberry"]],
-    ["Customer engagement", ["campaigns", "surveys", "loyalty"]],
-  ],
+  hospitality: HOSPITALITY_GROUPS.flatMap(([, solutions]) => solutions),
   "financial-services": [
     // Banking & lending
     ["Customer relationships", ["crm"]],
@@ -153,23 +183,25 @@ export const INDUSTRY_APPS: Record<Industry, readonly string[]> = byIndustry((in
   ...new Set(INDUSTRY_SOLUTIONS[industry].flatMap(([, appIds]) => appIds)),
 ])
 
-/** One solution as the filter offers it: its name and every app that delivers it. */
-export type IndustrySolution = { name: string; appIds: readonly string[] }
+/** One solution as the filter offers it: its name, every app that delivers it, and its column heading if any. */
+export type IndustrySolution = { name: string; appIds: readonly string[]; group?: string }
 
 /**
- * The solutions of the chosen industries, in industry then matrix order. A name that repeats,
- * within one industry (e.g. "Billing & accounts" for hotels, travel and F&B) or across several,
- * appears once with the apps of every repeat.
+ * The chosen industry's solutions, in matrix order. A name that repeats (e.g. "Billing &
+ * accounts" for hotels, travel and F&B) appears once, in its first group, with the apps of
+ * every repeat.
  */
-export function solutionsOf(selected: readonly Industry[]): IndustrySolution[] {
-  const byName = new Map<string, Set<string>>()
-  for (const { id } of industries) {
-    if (!selected.includes(id)) continue
-    for (const [name, appIds] of INDUSTRY_SOLUTIONS[id]) {
-      const ids = byName.get(name) ?? new Set<string>()
-      for (const appId of appIds) ids.add(appId)
-      byName.set(name, ids)
-    }
+export function solutionsOf(industry: Industry | null): IndustrySolution[] {
+  if (!industry) return []
+  const groupOf = new Map<string, string>()
+  for (const [label, solutions] of SOLUTION_GROUPS[industry] ?? []) {
+    for (const [name] of solutions) if (!groupOf.has(name)) groupOf.set(name, label)
   }
-  return [...byName].map(([name, ids]) => ({ name, appIds: [...ids] }))
+  const byName = new Map<string, Set<string>>()
+  for (const [name, appIds] of INDUSTRY_SOLUTIONS[industry]) {
+    const ids = byName.get(name) ?? new Set<string>()
+    for (const appId of appIds) ids.add(appId)
+    byName.set(name, ids)
+  }
+  return [...byName].map(([name, ids]) => ({ name, appIds: [...ids], group: groupOf.get(name) }))
 }

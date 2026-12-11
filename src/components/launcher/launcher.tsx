@@ -28,21 +28,19 @@ export function Launcher() {
   const [sort, setSort] = useState<SortKey>("name-asc")
   const [search, setSearch] = useState("")
   const [category, setCategory] = useState<CategoryFilterValue>("All")
-  const [selectedIndustries, setSelectedIndustries] = useState<Industry[]>([])
+  const [selectedIndustry, setSelectedIndustry] = useState<Industry | null>(null)
   const [solutions, setSolutions] = useState<string[]>([])
-  // The solutions on offer are those of the selected industries; ticked ones that no longer are, drop out.
-  const availableSolutions = useMemo(() => solutionsOf(selectedIndustries), [selectedIndustries])
-  const changeIndustries = (next: Industry[]) => {
+  // The solutions on offer are those of the selected industry; ticked ones that no longer are, drop out.
+  const availableSolutions = useMemo(() => solutionsOf(selectedIndustry), [selectedIndustry])
+  const changeIndustry = (next: Industry | null) => {
     const remaining = new Set(solutionsOf(next).map(({ name }) => name))
-    setSelectedIndustries(next)
+    setSelectedIndustry(next)
     setSolutions((prev) => prev.filter((name) => remaining.has(name)))
   }
   const filterLabel =
     [
       category !== "All" ? category : undefined,
-      selectedIndustries.length > 0
-        ? industries.filter(({ id }) => selectedIndustries.includes(id)).map(({ name }) => name).join(", ")
-        : undefined,
+      industries.find(({ id }) => id === selectedIndustry)?.name,
       solutions.length > 0 ? solutions.join(", ") : undefined,
     ]
       .filter((label): label is string => Boolean(label))
@@ -58,10 +56,10 @@ export function Launcher() {
 
   const all = useMemo(() => data?.apps ?? [], [data])
 
-  // null means "not filtering"; otherwise the union of the selected industries' / solutions' apps.
+  // null means "not filtering"; otherwise the selected industry's apps / the union of the ticked solutions' apps.
   const industryApps = useMemo(
-    () => (selectedIndustries.length > 0 ? new Set(selectedIndustries.flatMap((id) => INDUSTRY_APPS[id])) : null),
-    [selectedIndustries],
+    () => (selectedIndustry ? new Set(INDUSTRY_APPS[selectedIndustry]) : null),
+    [selectedIndustry],
   )
   const solutionApps = useMemo(
     () =>
@@ -71,7 +69,7 @@ export function Launcher() {
     [availableSolutions, solutions],
   )
 
-  // app id → solution names to show on its card: the ticked ones, or all of the selected industries'.
+  // app id → solution names to show on its card: the ticked ones, or all of the selected industry's.
   const cardSolutions = useMemo(() => {
     const byApp = new Map<string, string[]>()
     for (const { name, appIds } of availableSolutions) {
@@ -140,8 +138,8 @@ export function Launcher() {
         onChange={setCategory}
         counts={categoryCounts}
         industry={{
-          value: selectedIndustries,
-          onChange: changeIndustries,
+          value: selectedIndustry,
+          onChange: changeIndustry,
           counts: industryCounts,
           selectedCount: industryApps ? countIn(catalogIds, industryApps) : all.length,
         }}

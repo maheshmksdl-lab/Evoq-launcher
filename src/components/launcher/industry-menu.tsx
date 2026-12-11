@@ -5,10 +5,10 @@ import { industries, type Industry } from "@/lib/industries"
 import { cn } from "@/lib/utils"
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -35,50 +35,54 @@ export const filterTriggerClass = (active: boolean) =>
       : "bg-surface text-muted-foreground hover:text-foreground border-border data-popup-open:border-primary data-popup-open:text-foreground",
   )
 
-/** Checkbox items keep the brand check colour of the single-select menu. */
-export const filterCheckClass = "[&_[data-slot=dropdown-menu-checkbox-item-indicator]]:text-evoq-interactive"
+/** Checkbox and radio items show their tick in the brand colour. */
+export const filterCheckClass =
+  "[&_[data-slot=dropdown-menu-checkbox-item-indicator]]:text-evoq-interactive [&_[data-slot=dropdown-menu-radio-item-indicator]]:text-evoq-interactive"
+
+/** The radio group's value for "All Industries"; the menu reports it as null. */
+const ALL = "all"
 
 type Props = {
-  value: readonly Industry[]
-  onChange: (value: Industry[]) => void
+  /** The one selected industry, or null for all industries. */
+  value: Industry | null
+  onChange: (value: Industry | null) => void
   /** Apps in the catalog per industry, and `all` for the whole catalog. */
   counts: Record<Industry | "all", number>
-  /** Apps across the selected industries, without repeats. */
+  /** Apps in the selected industry. */
   selectedCount: number
 }
 
+/** Single-select: picking an industry replaces the previous one and closes the menu. */
 export function IndustryMenu({ value, onChange, counts, selectedCount }: Props) {
-  const active = value.length > 0
-  const names = industries.filter(({ id }) => value.includes(id)).map(({ name }) => name)
-
-  // Keep catalog order, whatever order the industries were ticked in.
-  const toggle = (id: Industry, checked: boolean) =>
-    onChange(industries.map((industry) => industry.id).filter((i) => (i === id ? checked : value.includes(i))))
+  const active = value !== null
+  const selectedName = industries.find(({ id }) => id === value)?.name
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={active ? `Industry: ${names.join(", ")}` : "Industry: all industries"}
-        title={active ? names.join(", ") : undefined}
+        aria-label={active ? `Industry: ${selectedName}` : "Industry: all industries"}
+        title={selectedName}
         className={filterTriggerClass(active)}
       >
         <Building2 className="size-3.5 shrink-0" />
-        <span className="truncate">{active ? names[0] : "All Industries"}</span>
-        {names.length > 1 && <span className="shrink-0">+{names.length - 1}</span>}
+        <span className="truncate">{selectedName ?? "All Industries"}</span>
         {active && <span className="text-primary-foreground/70 ml-auto tabular-nums">{selectedCount}</span>}
         <ChevronDown className={cn("size-3.5 shrink-0 transition-transform in-data-popup-open:rotate-180", !active && "ml-auto")} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6} className="w-80 rounded-none p-1.5">
-        <DropdownMenuGroup>
+        <DropdownMenuRadioGroup
+          value={value ?? ALL}
+          onValueChange={(next: Industry | typeof ALL) => onChange(next === ALL ? null : next)}
+        >
           <DropdownMenuLabel className="label-mono px-2 pt-1.5 pb-2 text-[10px]">Industries</DropdownMenuLabel>
           {industries.map(({ id, name, sub }) => {
             const Icon = icons[id]
-            const selected = value.includes(id)
+            const selected = value === id
             return (
-              <DropdownMenuCheckboxItem
+              <DropdownMenuRadioItem
                 key={id}
-                checked={selected}
-                onCheckedChange={(checked) => toggle(id, checked)}
+                value={id}
+                closeOnClick
                 className={cn("items-start gap-3 rounded-none px-2 py-2 pr-8", filterCheckClass, selected && "bg-accent")}
               >
                 <span className="bg-evoq-soft text-evoq-indigo dark:bg-evoq-indigo/30 dark:text-evoq-tint flex size-8 shrink-0 items-center justify-center">
@@ -89,22 +93,22 @@ export function IndustryMenu({ value, onChange, counts, selectedCount }: Props) 
                   <span className="text-muted-foreground block text-xs">{sub}</span>
                 </span>
                 <span className="text-muted-foreground mt-0.5 text-xs tabular-nums">{counts[id]}</span>
-              </DropdownMenuCheckboxItem>
+              </DropdownMenuRadioItem>
             )
           })}
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuCheckboxItem
-          checked={!active}
-          onCheckedChange={() => onChange([])}
-          className={cn("gap-3 rounded-none px-2 py-2 pr-8", filterCheckClass, !active && "bg-accent")}
-        >
-          <span className="text-evoq-interactive dark:text-evoq-bright flex size-8 shrink-0 items-center justify-center">
-            <LayoutGrid className="size-4" />
-          </span>
-          <span className="text-evoq-interactive dark:text-evoq-bright flex-1 text-sm font-semibold">All Industries</span>
-          <span className="text-muted-foreground text-xs tabular-nums">{counts.all}</span>
-        </DropdownMenuCheckboxItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuRadioItem
+            value={ALL}
+            closeOnClick
+            className={cn("gap-3 rounded-none px-2 py-2 pr-8", filterCheckClass, !active && "bg-accent")}
+          >
+            <span className="text-evoq-interactive dark:text-evoq-bright flex size-8 shrink-0 items-center justify-center">
+              <LayoutGrid className="size-4" />
+            </span>
+            <span className="text-evoq-interactive dark:text-evoq-bright flex-1 text-sm font-semibold">All Industries</span>
+            <span className="text-muted-foreground text-xs tabular-nums">{counts.all}</span>
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

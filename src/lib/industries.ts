@@ -70,9 +70,101 @@ const HOSPITALITY_GROUPS: readonly SolutionGroup[] = [
   ],
 ]
 
+/* Field Service, Facilities & Maintenance: one column per line of business. */
+const FIELD_SERVICE_GROUPS: readonly SolutionGroup[] = [
+  [
+    "Field Service",
+    [
+      ["Service requests", ["desk", "serviceops"]],
+      ["Online booking of service visits", ["bookings"]],
+      ["Estimate, dispatch and visit", ["serviceops"]],
+    ],
+  ],
+  [
+    "Facilities",
+    [
+      ["Site requests", ["desk"]],
+      ["Work, inspections and assignments", ["serviceops"]],
+      ["Assets and service history by site", ["serviceops"]],
+      ["Room and equipment booking", ["bookings"]],
+      ["Amenity, court and venue booking", ["bookings"]],
+    ],
+  ],
+  [
+    "Maintenance",
+    [
+      // Equipment and asset maintenance
+      ["Assets, warranty and service history", ["serviceops"]],
+      ["Planned and corrective maintenance", ["serviceops"]],
+      ["Job costs and margin", ["inventory", "billing"]],
+    ],
+  ],
+]
+
+/*
+ * Construction, Engineering & Real Estate: one column per sector. Developers and builders
+ * sit under Construction; agencies, brokers and property operations under Real Estate.
+ */
+const CONSTRUCTION_GROUPS: readonly SolutionGroup[] = [
+  [
+    "Construction",
+    [
+      // Construction companies and contractors
+      ["Project coordination", ["projects"]],
+      ["Tender and client enquiries", ["crm"]],
+      ["Quotes for configured work", ["configx"]],
+      ["Site requests and snags", ["desk"]],
+      ["Materials and stock", ["inventory"]],
+      ["Milestone invoices and payments", ["billing"]],
+      ["Handover and maintenance", ["serviceops"]],
+      ["Site crew training", ["hrms", "skillberry"]],
+      // Developers and builders
+      ["Buyer enquiries and follow up", ["crm"]],
+      ["Launch campaigns", ["campaigns"]],
+      ["Site visit and show unit booking", ["bookings"]],
+      ["Unit layouts, finishes and options", ["configx"]],
+      ["Buyer invoices and payments", ["billing"]],
+      ["Build progress", ["projects"]],
+      ["Handover and snag requests", ["desk", "serviceops"]],
+    ],
+  ],
+  [
+    "Engineering",
+    [
+      // Engineering firms
+      ["Project delivery", ["projects"]],
+      ["Client relationships and proposals", ["crm"]],
+      ["Team records and learning", ["hrms", "skillberry"]],
+      ["Client billing", ["billing"]],
+      ["Materials for contractors", ["inventory"]],
+      ["Site service visits", ["serviceops"]],
+    ],
+  ],
+  [
+    "Real Estate",
+    [
+      // Real estate agencies and brokers
+      ["Property enquiries", ["crm"]],
+      ["Online booking of viewings", ["bookings"]],
+      ["Prospect communication", ["campaigns"]],
+      ["Feedback after a viewing", ["surveys"]],
+      ["Owner and tenant requests", ["desk"]],
+      // Property operations
+      ["Occupier requests", ["desk"]],
+      ["Work orders, assets and service plans", ["serviceops"]],
+      ["Room and equipment booking", ["bookings"]],
+      ["Amenity and venue booking", ["bookings"]],
+      ["Service charge invoices", ["billing"]],
+      ["Contractors and vendors", ["serviceops"]],
+    ],
+  ],
+]
+
 /** Industries whose solutions menu is split into headed columns. */
 export const SOLUTION_GROUPS: Partial<Record<Industry, readonly SolutionGroup[]>> = {
   hospitality: HOSPITALITY_GROUPS,
+  "field-service": FIELD_SERVICE_GROUPS,
+  construction: CONSTRUCTION_GROUPS,
 }
 
 /*
@@ -98,61 +190,8 @@ export const INDUSTRY_SOLUTIONS: Record<Industry, readonly Solution[]> = {
     ["Plant and Field Teams", ["projects", "bookings"]],
     ["Connected to Your Systems", ["sync"]],
   ],
-  construction: [
-    // Construction companies and contractors
-    ["Project coordination", ["projects"]],
-    ["Tender and client enquiries", ["crm"]],
-    ["Quotes for configured work", ["configx"]],
-    ["Site requests and snags", ["desk"]],
-    ["Materials and stock", ["inventory"]],
-    ["Milestone invoices and payments", ["billing"]],
-    ["Handover and maintenance", ["serviceops"]],
-    ["Site crew training", ["hrms", "skillberry"]],
-    // Engineering firms
-    ["Project delivery", ["projects"]],
-    ["Client relationships and proposals", ["crm"]],
-    ["Team records and learning", ["hrms", "skillberry"]],
-    ["Client billing", ["billing"]],
-    ["Materials for contractors", ["inventory"]],
-    ["Site service visits", ["serviceops"]],
-    // Real estate agencies and brokers
-    ["Property enquiries", ["crm"]],
-    ["Online booking of viewings", ["bookings"]],
-    ["Prospect communication", ["campaigns"]],
-    ["Feedback after a viewing", ["surveys"]],
-    ["Owner and tenant requests", ["desk"]],
-    // Developers and builders
-    ["Buyer enquiries and follow up", ["crm"]],
-    ["Launch campaigns", ["campaigns"]],
-    ["Site visit and show unit booking", ["bookings"]],
-    ["Unit layouts, finishes and options", ["configx"]],
-    ["Buyer invoices and payments", ["billing"]],
-    ["Build progress", ["projects"]],
-    ["Handover and snag requests", ["desk", "serviceops"]],
-    // Property operations
-    ["Occupier requests", ["desk"]],
-    ["Work orders, assets and service plans", ["serviceops"]],
-    ["Room and equipment booking", ["bookings"]],
-    ["Amenity and venue booking", ["bookings"]],
-    ["Service charge invoices", ["billing"]],
-    ["Contractors and vendors", ["serviceops"]],
-  ],
-  "field-service": [
-    // Field service
-    ["Service requests", ["desk", "serviceops"]],
-    ["Online booking of service visits", ["bookings"]],
-    ["Estimate, dispatch and visit", ["serviceops"]],
-    // Facilities management
-    ["Site requests", ["desk"]],
-    ["Work, inspections and assignments", ["serviceops"]],
-    ["Assets and service history by site", ["serviceops"]],
-    ["Room and equipment booking", ["bookings"]],
-    ["Amenity, court and venue booking", ["bookings"]],
-    // Equipment and asset maintenance
-    ["Assets, warranty and service history", ["serviceops"]],
-    ["Planned and corrective maintenance", ["serviceops"]],
-    ["Job costs and margin", ["inventory", "billing"]],
-  ],
+  construction: CONSTRUCTION_GROUPS.flatMap(([, solutions]) => solutions),
+  "field-service": FIELD_SERVICE_GROUPS.flatMap(([, solutions]) => solutions),
   hospitality: HOSPITALITY_GROUPS.flatMap(([, solutions]) => solutions),
   "financial-services": [
     // Banking & lending
